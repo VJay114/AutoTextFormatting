@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AutoTextFormatting</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,600;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0b0d12;--surface:#111520;--surface2:#181d2a;--surface3:#1e2438;
+  --border:#252c3f;--border2:#2f3850;
+  --accent:#4f8eff;--accent-glow:rgba(79,142,255,.18);
+  --green:#2ecc80;--red:#ff5757;--yellow:#f5c542;--purple:#a855f7;--cyan:#22d3ee;
+  --text:#dce4f5;--muted:#5a6480;--muted2:#3a4260;
+  --font-ui:'Syne',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --radius:8px;--radius-lg:12px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--font-mono);font-size:12.5px;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+.app-header{background:var(--surface);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.app-logo{font-family:var(--font-ui);font-weight:800;font-size:17px;letter-spacing:-0.5px}
+.app-logo em{color:var(--accent);font-style:normal}
+.app-version{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;background:var(--accent);color:#fff;padding:2px 7px;border-radius:20px}
+
+.tabs-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 20px;display:flex;gap:2px;flex-shrink:0;overflow-x:auto}
+.tabs-nav::-webkit-scrollbar{height:0}
+.tab-btn{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:11px 14px;cursor:pointer;transition:color .15s,border-color .15s;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab-btn .bi{font-size:13px}
+
+.app-body{flex:1;overflow:hidden;position:relative}
+.tab-panel{display:none;height:100%;overflow-y:auto;padding:14px 18px;flex-direction:column;gap:12px}
+.tab-panel.active{display:flex}
+
+.field-label{font-size:9.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+textarea,input[type=text],input[type=number],input[type=datetime-local],select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--font-mono);font-size:12px;padding:7px 10px;width:100%;resize:vertical;outline:none;transition:border-color .15s,box-shadow .15s}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+select option{background:var(--surface2)}
+.atf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px}
+.sec-title{font-family:var(--font-ui);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.btn-atf{display:inline-flex;align-items:center;gap:5px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.3px;padding:6px 12px;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn-atf:hover{border-color:var(--accent);color:var(--accent)}
+.btn-atf.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn-atf.primary:hover{background:#3a7cf0;border-color:#3a7cf0;color:#fff}
+.btn-atf.danger{background:var(--red);border-color:var(--red);color:#fff}
+.btn-atf.danger:hover{background:#e04040}
+.btn-atf.sm{font-size:10px;padding:4px 9px}
+.flex-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.hint{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.5}
+.badge-pill{font-size:9px;font-weight:700;background:var(--surface3);border:1px solid var(--border);border-radius:20px;padding:2px 8px;color:var(--muted)}
+.mode-btn{background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--muted);font-family:var(--font-mono);font-size:9px;font-weight:700;padding:2px 7px;cursor:pointer;transition:all .15s}
+.mode-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.toggle-check{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.toggle-check input[type=checkbox]{width:13px;height:13px;accent-color:var(--accent);cursor:pointer}
+.code-output{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--cyan);font-family:var(--font-mono);font-size:12px;padding:10px;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow-y:auto}
+
+/* TOAST */
+#toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:6px}
+.toast-item{background:var(--green);color:#000;border-radius:var(--radius);padding:9px 14px;font-size:11px;font-weight:700;animation:tIn .18s ease,tOut .25s ease 1.75s forwards}
+@keyframes tIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tOut{to{opacity:0;transform:translateY(6px)}}
+
+/* ── TAB 1 FORMATTING ── */
+.fmt-grid{display:grid;grid-template-columns:1fr 28px 1fr;gap:10px;align-items:start}
+.fmt-arrow{display:flex;align-items:center;justify-content:center;padding-top:24px;color:var(--accent);font-size:20px}
+.slots-grid-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.slot-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px}
+.slot-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.slot-num{font-size:10px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase}
+.slot-modes{display:flex;gap:3px}
+.result-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px}
+
+/* ── TAB 2 SPLITTING ── */
+.split-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);flex:1}
+.atf-table{width:100%;border-collapse:collapse;font-size:12px}
+.atf-table th{background:var(--surface2);border-bottom:1px solid var(--border);color:var(--muted);font-size:9.5px;font-weight:700;letter-spacing:1px;padding:7px 10px;text-align:left;text-transform:uppercase;white-space:nowrap;position:sticky;top:0}
+.atf-table td{border-bottom:1px solid var(--border);padding:6px 10px;vertical-align:top}
+.atf-table tr:last-child td{border-bottom:none}
+.atf-table tr:hover td{background:var(--surface2)}
+.regex-examples{display:flex;flex-direction:column;gap:5px;margin-top:8px}
+.regex-ex{display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer;transition:border-color .15s;gap:8px}
+.regex-ex:hover{border-color:var(--accent)}
+.regex-ex code{color:var(--cyan);font-size:11px;min-width:120px}
+.regex-ex .desc{color:var(--muted);font-size:10px;flex:1}
+.regex-ex .use-btn{font-size:9px;color:var(--accent);font-weight:700;white-space:nowrap}
+
+/* ── TAB 3 REPLACING ── */
+.replace-2col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rule-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px;opacity:.4;transition:opacity .2s,border-color .2s}
+.rule-card.on{opacity:1;border-color:var(--border2)}
+.rule-grid{display:grid;grid-template-columns:1fr 20px 1fr;gap:7px;align-items:end;margin-top:8px}
+.rule-arrow{text-align:center;color:var(--muted);font-size:15px;padding-bottom:6px}
+
+/* ── TAB 4 NUMBERING ── */
+.num-layout{display:grid;grid-template-columns:280px 1fr;gap:12px}
+
+/* ── TAB 5 DEV TOOLS ── */
+.devtools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:12px}
+.devtool-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;display:flex;flex-direction:column;gap:10px}
+.devtool-title{font-family:var(--font-ui);font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--text);display:flex;align-items:center;gap:7px}
+.devtool-title .bi{color:var(--accent);font-size:14px}
+.tool-tab-bar{display:flex;gap:3px;flex-wrap:wrap}
+.tool-tab{background:var(--surface2);border:1px solid var(--border);border-radius:5px;color:var(--muted);font-size:10px;font-weight:700;padding:3px 9px;cursor:pointer;transition:all .15s}
+.tool-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.tool-pane{display:none}.tool-pane.active{display:flex;flex-direction:column;gap:8px}
+
+@media(max-width:900px){
+  .fmt-grid,.split-2col,.replace-2col,.num-layout{grid-template-columns:1fr}
+  .fmt-arrow{display:none}
+  .devtools-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="app-logo">Auto<em>Text</em>Formatting</div>
+  <div class="app-version">v2.1</div>
+</div>
+
+<div class="tabs-nav">
+  <button class="tab-btn active" data-tab="format"><i class="bi bi-braces"></i>Text Formatting</button>
+  <button class="tab-btn" data-tab="split"><i class="bi bi-layout-split"></i>Text Splitting</button>
+  <button class="tab-btn" data-tab="replace"><i class="bi bi-arrow-left-right"></i>Text Replacing</button>
+  <button class="tab-btn" data-tab="number"><i class="bi bi-list-ol"></i>Numbering</button>
+  <button class="tab-btn" data-tab="devtools"><i class="bi bi-tools"></i>Dev Tools</button>
+</div>
+
+<div class="app-body">
+
+<!-- ═══════════════ TAB 1: TEXT FORMATTING ═══════════════ -->
+<div id="tab-format" class="tab-panel active">
+  <div class="fmt-grid">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="atf-card">
+        <div class="field-label">Format String</div>
+        <textarea id="fmt-string" rows="3" placeholder="e.g. INSERT INTO t ({0},{1}) VALUES ('{2}','{3}')&#10;Use any {N} — slots appear dynamically. Also: {AutoNum1} {AutoNum2} {subformat}"></textarea>
+        <div class="hint">Add any numbered placeholder {0} {1} {2} … and a slot will appear automatically. No upper limit.</div>
+      </div>
+      <div class="atf-card" id="subformat-card" style="display:none">
+        <div class="field-label">Sub-Format String</div>
+        <textarea id="fmt-sub" rows="2" placeholder="Inner format per row (used inside {subformat})"></textarea>
+      </div>
+      <div class="atf-card">
+        <div class="flex-row">
+          <div id="an1-wrap" style="display:none"><div class="field-label">AutoNum1 Start</div><input type="number" id="autonum1" value="1" style="width:80px"/></div>
+          <div id="an2-wrap" style="display:none"><div class="field-label">AutoNum2 Start</div><input type="number" id="autonum2" value="1" style="width:80px"/></div>
+          <label class="toggle-check" id="bysubformat-wrap" style="display:none">
+            <input type="checkbox" id="chk-bysubformat"/><span>AutoNum1 by SubFormat</span>
+          </label>
+        </div>
+        <div class="flex-row" style="margin-top:10px">
+          <span class="field-label" style="margin:0">Case:</span>
+          <button class="mode-btn active" id="case-none">Normal</button>
+          <button class="mode-btn" id="case-upper">UPPER</button>
+          <button class="mode-btn" id="case-lower">lower</button>
+          <button class="mode-btn" id="case-proper">Proper</button>
+        </div>
+      </div>
+      <div>
+        <div class="field-label">Input Slots <span id="slot-count-badge" class="badge-pill ms-1">0 slots</span></div>
+        <div class="slots-grid-cols" id="slots-grid"></div>
+        <div id="slots-empty" class="hint" style="margin-top:6px">Type a format string above — slots appear automatically.</div>
+      </div>
+    </div>
+    <div class="fmt-arrow"><i class="bi bi-arrow-right"></i></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="result-bar">
+        <div class="field-label" style="margin:0">Result <span id="result-line-count" class="badge-pill ms-2">0 lines</span></div>
+        <div class="flex-row">
+          <button class="btn-atf primary sm" id="btn-copy-result"><i class="bi bi-clipboard"></i> Copy All</button>
+          <button class="btn-atf sm" id="btn-copy-sel"><i class="bi bi-intersect"></i> Sel.</button>
+          <button class="btn-atf danger sm" id="btn-clear-fmt"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+      <textarea id="fmt-result" rows="28" readonly placeholder="Formatted output appears here…"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 2: TEXT SPLITTING ═══════════════ -->
+<div id="tab-split" class="tab-panel">
+  <div class="split-2col">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="atf-card">
+        <div class="sec-title"><i class="bi bi-input-cursor-text me-1"></i>Input Text</div>
+        <textarea id="split-input" rows="10" placeholder="Paste your text here…"></textarea>
+      </div>
+      <div class="atf-card">
+        <div class="sec-title"><i class="bi bi-scissors me-1"></i>Split Options</div>
+        <label class="toggle-check" style="margin-bottom:10px">
+          <input type="checkbox" id="split-regex-mode"/><span>Use Regex Pattern</span>
+        </label>
+        <div id="split-delim-row">
+          <div class="field-label">Delimiter</div>
+          <input type="text" id="split-delim" placeholder='e.g.  ,   |   ;   or leave blank for line-by-line'/>
+        </div>
+        <div id="split-regex-row" style="display:none">
+          <div class="field-label">Regex Pattern</div>
+          <input type="text" id="split-regex" placeholder="e.g. \s+ or ,\s* or <[^>]+>"/>
+          <div class="hint"><a href="https://regexr.com/" target="_blank" style="color:var(--accent)">↗ Test on regexr.com</a></div>
+          <div style="margin-top:10px">
+            <div class="field-label">Quick Examples — click to use</div>
+            <div class="regex-examples">
+              <div class="regex-ex" data-rx="\s+"><code>\s+</code><span class="desc">Any whitespace / spaces</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx=",\s*"><code>,\s*</code><span class="desc">Comma (optional trailing space)</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="\n"><code>\n</code><span class="desc">Newline / line break</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="\t"><code>\t</code><span class="desc">Tab character</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx=";\s*"><code>;\s*</code><span class="desc">Semicolon separator</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="\|\s*"><code>\|\s*</code><span class="desc">Pipe | character</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="<[^>]+>"><code>&lt;[^&gt;]+&gt;</code><span class="desc">HTML / XML tags</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="\d+"><code>\d+</code><span class="desc">Split on numbers / digits</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="(?=[A-Z])"><code>(?=[A-Z])</code><span class="desc">Before uppercase (camelCase split)</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="\s*[,;|]\s*"><code>\s*[,;|]\s*</code><span class="desc">Comma, semicolon, or pipe</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="(?<=[.!?])\s+"><code>(?&lt;=[.!?])\s+</code><span class="desc">After sentence-ending punctuation</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="https?://\S+"><code>https?://\S+</code><span class="desc">Extract / split on URLs</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="\r?\n\r?\n"><code>\r?\n\r?\n</code><span class="desc">Blank line (paragraph break)</span><span class="use-btn">USE →</span></div>
+              <div class="regex-ex" data-rx="[^\w\s]"><code>[^\w\s]</code><span class="desc">Any punctuation character</span><span class="use-btn">USE →</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="flex-row" style="margin-top:10px">
+          <button class="btn-atf primary" id="btn-do-split"><i class="bi bi-scissors"></i> Split</button>
+          <button class="btn-atf" id="btn-split-copy"><i class="bi bi-clipboard"></i> Copy Table</button>
+          <button class="btn-atf danger" id="btn-split-clear"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="atf-card" style="display:flex;flex-direction:column;gap:8px;min-height:400px">
+      <div class="sec-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span><i class="bi bi-table me-1"></i>Result</span>
+        <span id="split-count" class="badge-pill">0 rows</span>
+      </div>
+      <div class="table-wrap">
+        <table class="atf-table"><thead><tr id="split-thead"></tr></thead><tbody id="split-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 3: TEXT REPLACING ═══════════════ -->
+<div id="tab-replace" class="tab-panel">
+  <div class="replace-2col">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="atf-card">
+        <div class="sec-title"><i class="bi bi-input-cursor-text me-1"></i>Source Text</div>
+        <textarea id="replace-input" rows="10" placeholder="Paste text to apply replacements…"></textarea>
+      </div>
+      <div class="atf-card">
+        <div class="sec-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+          <span><i class="bi bi-arrow-left-right me-1"></i>Rules <span id="rule-count-badge" class="badge-pill ms-1">0 rules</span></span>
+          <button class="btn-atf sm" id="btn-add-rule"><i class="bi bi-plus-lg"></i> Add Rule</button>
+        </div>
+        <div id="replace-rules-list" style="display:flex;flex-direction:column;gap:7px"></div>
+      </div>
+    </div>
+    <div class="atf-card" style="display:flex;flex-direction:column;gap:8px">
+      <div class="sec-title" style="display:flex;justify-content:space-between;align-items:center">
+        <span><i class="bi bi-check2-circle me-1"></i>Result</span>
+        <div class="flex-row">
+          <button class="btn-atf primary sm" id="btn-copy-replace"><i class="bi bi-clipboard"></i> Copy</button>
+          <button class="btn-atf danger sm" id="btn-clear-replace"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+      <textarea id="replace-result" rows="30" readonly placeholder="Result appears here…"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 4: NUMBERING ═══════════════ -->
+<div id="tab-number" class="tab-panel">
+  <div class="num-layout">
+    <div class="atf-card" style="display:flex;flex-direction:column;gap:10px">
+      <div class="sec-title"><i class="bi bi-list-ol me-1"></i>Number Generator</div>
+      <div><div class="field-label">Format String (use {0} for number)</div><input type="text" id="num-format" value="ROW_{0}" placeholder="e.g.  Item_{0}  or  SELECT {0}  or  id-{0}"/></div>
+      <div class="flex-row">
+        <div><div class="field-label">Start</div><input type="number" id="num-start" value="1" style="width:80px"/></div>
+        <div><div class="field-label">End</div><input type="number" id="num-end" value="20" style="width:80px"/></div>
+        <div><div class="field-label">Step</div><input type="number" id="num-step" value="1" style="width:65px"/></div>
+      </div>
+      <div><div class="field-label">Pad zeros (digits, 0=none)</div><input type="number" id="num-pad" value="0" min="0" max="10" style="width:65px"/></div>
+      <div class="flex-row">
+        <button class="btn-atf primary" id="btn-gen"><i class="bi bi-play-fill"></i> Generate</button>
+        <button class="btn-atf" id="btn-copy-num"><i class="bi bi-clipboard"></i> Copy All</button>
+        <button class="btn-atf danger" id="btn-clear-num"><i class="bi bi-trash"></i></button>
+      </div>
+      <div id="num-count" class="badge-pill" style="align-self:flex-start">0 rows</div>
+    </div>
+    <div class="atf-card" style="display:flex;flex-direction:column;gap:8px">
+      <div class="sec-title"><i class="bi bi-table me-1"></i>Generated List</div>
+      <div class="table-wrap">
+        <table class="atf-table"><thead><tr><th>#</th><th>Value</th></tr></thead><tbody id="number-tbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB 5: DEV TOOLS ═══════════════ -->
+<div id="tab-devtools" class="tab-panel">
+  <div class="devtools-grid">
+
+    <!-- BASE64 -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-shield-lock"></i>Base64 Encode / Decode</div>
+      <div class="tool-tab-bar">
+        <button class="tool-tab active" data-tool="b64" data-pane="b64-enc">Encode</button>
+        <button class="tool-tab" data-tool="b64" data-pane="b64-dec">Decode</button>
+      </div>
+      <div id="b64-enc" class="tool-pane active">
+        <textarea id="b64-enc-in" rows="4" placeholder="Text to encode…"></textarea>
+        <button class="btn-atf primary" id="btn-b64-enc"><i class="bi bi-arrow-down-circle"></i> Encode</button>
+        <div class="code-output" id="b64-enc-out"></div>
+        <button class="btn-atf sm" id="btn-copy-b64e"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+      <div id="b64-dec" class="tool-pane">
+        <textarea id="b64-dec-in" rows="4" placeholder="Base64 string to decode…"></textarea>
+        <button class="btn-atf primary" id="btn-b64-dec"><i class="bi bi-arrow-up-circle"></i> Decode</button>
+        <div class="code-output" id="b64-dec-out"></div>
+        <button class="btn-atf sm" id="btn-copy-b64d"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+    </div>
+
+    <!-- URL ENCODE -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-link-45deg"></i>URL Encode / Decode</div>
+      <div class="tool-tab-bar">
+        <button class="tool-tab active" data-tool="url" data-pane="url-enc">Encode</button>
+        <button class="tool-tab" data-tool="url" data-pane="url-dec">Decode</button>
+      </div>
+      <div id="url-enc" class="tool-pane active">
+        <textarea id="url-enc-in" rows="4" placeholder="Text or URL to encode…"></textarea>
+        <div class="flex-row">
+          <button class="btn-atf primary" id="btn-url-comp"><i class="bi bi-lock"></i> encodeURIComponent</button>
+          <button class="btn-atf" id="btn-url-full"><i class="bi bi-globe"></i> encodeURI</button>
+        </div>
+        <div class="code-output" id="url-enc-out"></div>
+        <button class="btn-atf sm" id="btn-copy-urle"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+      <div id="url-dec" class="tool-pane">
+        <textarea id="url-dec-in" rows="4" placeholder="Encoded URL string to decode…"></textarea>
+        <button class="btn-atf primary" id="btn-url-dec"><i class="bi bi-unlock"></i> Decode</button>
+        <div class="code-output" id="url-dec-out"></div>
+        <button class="btn-atf sm" id="btn-copy-urld"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+    </div>
+
+    <!-- JSON FORMATTER -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-filetype-json"></i>JSON Formatter & Validator</div>
+      <div class="tool-tab-bar">
+        <button class="tool-tab active" data-tool="json" data-pane="json-fmt">Format</button>
+        <button class="tool-tab" data-tool="json" data-pane="json-min">Minify</button>
+      </div>
+      <div id="json-fmt" class="tool-pane active">
+        <textarea id="json-in" rows="5" placeholder='{"key":"value","arr":[1,2,3]}'></textarea>
+        <div class="flex-row">
+          <button class="btn-atf primary" id="btn-json-fmt"><i class="bi bi-code-slash"></i> Format</button>
+          <select id="json-indent" style="width:90px">
+            <option value="2">2 spaces</option><option value="4">4 spaces</option><option value="	">Tab</option>
+          </select>
+        </div>
+        <div class="code-output" id="json-out" style="color:var(--green)"></div>
+        <button class="btn-atf sm" id="btn-copy-json"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+      <div id="json-min" class="tool-pane">
+        <textarea id="json-min-in" rows="5" placeholder="Paste formatted JSON to minify…"></textarea>
+        <button class="btn-atf primary" id="btn-json-min"><i class="bi bi-arrows-collapse"></i> Minify</button>
+        <div class="code-output" id="json-min-out"></div>
+        <button class="btn-atf sm" id="btn-copy-jsonm"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+    </div>
+
+    <!-- HASH -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-hash"></i>Hash Generator (SHA)</div>
+      <div class="field-label">Input Text</div>
+      <textarea id="hash-in" rows="3" placeholder="Text to hash…"></textarea>
+      <button class="btn-atf primary" id="btn-hash"><i class="bi bi-cpu"></i> Generate Hashes</button>
+      <div id="hash-results"><div class="hint">Click Generate to compute SHA hashes.</div></div>
+    </div>
+
+    <!-- UUID -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-fingerprint"></i>UUID / Random ID Generator</div>
+      <div class="flex-row">
+        <div><div class="field-label">Count</div><input type="number" id="uuid-count" value="5" min="1" max="100" style="width:70px"/></div>
+        <div style="display:flex;gap:6px;margin-top:16px">
+          <button class="btn-atf primary" id="btn-uuid"><i class="bi bi-shuffle"></i> UUIDs</button>
+          <button class="btn-atf" id="btn-nanoid"><i class="bi bi-lightning"></i> NanoID</button>
+          <button class="btn-atf" id="btn-hexid"><i class="bi bi-code"></i> Hex</button>
+        </div>
+      </div>
+      <div class="code-output" id="uuid-out" style="min-height:80px"></div>
+      <button class="btn-atf sm" id="btn-copy-uuid"><i class="bi bi-clipboard"></i> Copy All</button>
+    </div>
+
+    <!-- TIMESTAMP -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-clock-history"></i>Unix Timestamp Converter</div>
+      <div class="tool-tab-bar">
+        <button class="tool-tab active" data-tool="ts" data-pane="ts-now">Now</button>
+        <button class="tool-tab" data-tool="ts" data-pane="ts-to">→ Date</button>
+        <button class="tool-tab" data-tool="ts" data-pane="ts-from">Date →</button>
+      </div>
+      <div id="ts-now" class="tool-pane active">
+        <div class="code-output" id="ts-now-out" style="color:var(--yellow)"></div>
+        <div class="flex-row">
+          <button class="btn-atf primary" id="btn-ts-refresh"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+          <button class="btn-atf sm" id="btn-copy-ts"><i class="bi bi-clipboard"></i> Copy Unix (s)</button>
+        </div>
+      </div>
+      <div id="ts-to" class="tool-pane">
+        <div class="field-label">Unix Timestamp (ms or s auto-detect)</div>
+        <input type="text" id="ts-to-in" placeholder="e.g. 1700000000 or 1700000000000"/>
+        <button class="btn-atf primary" id="btn-ts-to"><i class="bi bi-arrow-right-circle"></i> Convert</button>
+        <div class="code-output" id="ts-to-out" style="color:var(--yellow)"></div>
+      </div>
+      <div id="ts-from" class="tool-pane">
+        <div class="field-label">Date & Time (local)</div>
+        <input type="datetime-local" id="ts-from-in"/>
+        <button class="btn-atf primary" id="btn-ts-from"><i class="bi bi-arrow-right-circle"></i> Convert</button>
+        <div class="code-output" id="ts-from-out" style="color:var(--yellow)"></div>
+      </div>
+    </div>
+
+    <!-- CASE CONVERTER -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-type"></i>String Case Converter</div>
+      <textarea id="case-in" rows="3" placeholder="Type or paste text… (click any result to copy)"></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" id="case-outputs"></div>
+    </div>
+
+    <!-- REGEX TESTER -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-search"></i>Regex Tester</div>
+      <div class="flex-row">
+        <div style="flex:1"><div class="field-label">Pattern</div><input type="text" id="rx-pattern" placeholder="e.g.  \d+  or  [a-z]+"/></div>
+        <div style="width:75px"><div class="field-label">Flags</div><input type="text" id="rx-flags" value="g"/></div>
+      </div>
+      <div><div class="field-label">Test String</div><textarea id="rx-test" rows="4" placeholder="String to test against…"></textarea></div>
+      <div class="code-output" id="rx-result" style="color:var(--green)">Matches appear here…</div>
+      <div class="flex-row">
+        <span id="rx-count" class="badge-pill">0 matches</span>
+        <button class="btn-atf sm" id="btn-copy-rx-matches"><i class="bi bi-clipboard"></i> Copy Matches</button>
+      </div>
+    </div>
+
+    <!-- HTML ENTITY -->
+    <div class="devtool-card">
+      <div class="devtool-title"><i class="bi bi-code-slash"></i>HTML Entity Encoder</div>
+      <div class="tool-tab-bar">
+        <button class="tool-tab active" data-tool="html" data-pane="html-enc">Encode</button>
+        <button class="tool-tab" data-tool="html" data-pane="html-dec">Decode</button>
+      </div>
+      <div id="html-enc" class="tool-pane active">
+        <textarea id="html-enc-in" rows="5" placeholder='<div class="box">Hello &amp; World</div>'></textarea>
+        <button class="btn-atf primary" id="btn-html-enc"><i class="bi bi-arrow-down-circle"></i> Encode</button>
+        <div class="code-output" id="html-enc-out"></div>
+        <button class="btn-atf sm" id="btn-copy-htmle"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+      <div id="html-dec" class="tool-pane">
+        <textarea id="html-dec-in" rows="5" placeholder="&lt;div&gt;&amp;Hello&lt;/div&gt;"></textarea>
+        <button class="btn-atf primary" id="btn-html-dec"><i class="bi bi-arrow-up-circle"></i> Decode</button>
+        <div class="code-output" id="html-dec-out"></div>
+        <button class="btn-atf sm" id="btn-copy-htmld"><i class="bi bi-clipboard"></i> Copy</button>
+      </div>
+    </div>
+
+    <!-- DIFF CHECKER — spans 2 cols -->
+    <div class="devtool-card" style="grid-column:span 2">
+      <div class="devtool-title"><i class="bi bi-file-diff"></i>Text Diff Checker</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div><div class="field-label">Text A (Original)</div><textarea id="diff-a" rows="7" placeholder="Original text…"></textarea></div>
+        <div><div class="field-label">Text B (Modified)</div><textarea id="diff-b" rows="7" placeholder="Modified text…"></textarea></div>
+      </div>
+      <button class="btn-atf primary" id="btn-diff" style="margin-top:8px"><i class="bi bi-file-diff"></i> Compare</button>
+      <div id="diff-out" style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px;font-size:12px;font-family:var(--font-mono);max-height:220px;overflow-y:auto;line-height:1.8;margin-top:2px"></div>
+    </div>
+
+  </div>
+</div>
+</div><!-- app-body -->
+
+<div id="toast-wrap"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ══════ UTILS ══════ */
+const $=id=>document.getElementById(id);
+function toast(msg,col='var(--green)'){const d=document.createElement('div');d.className='toast-item';d.textContent=msg;d.style.background=col;$('toast-wrap').appendChild(d);setTimeout(()=>d.remove(),2200);}
+function copy(t,msg='Copied!'){if(!t&&t!=='0')return;navigator.clipboard.writeText(t).then(()=>toast(msg));}
+function nl(s){return s.replace(/\r\n/g,'\n').replace(/\r/g,'\n');}
+
+/* ══════ TAB SWITCHING ══════ */
+document.querySelectorAll('.tab-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    $('tab-'+b.dataset.tab).classList.add('active');
+  });
+});
+
+/* ══════ TOOL SUB-TABS ══════ */
+document.querySelectorAll('.tool-tab').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const g=b.dataset.tool;
+    b.closest('.devtool-card').querySelectorAll(`.tool-tab[data-tool="${g}"]`).forEach(x=>x.classList.remove('active'));
+    b.closest('.devtool-card').querySelectorAll('.tool-pane').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    $(b.dataset.pane).classList.add('active');
+  });
+});
+
+/* ═══════════════════════════════════════════════
+   TAB 1 — TEXT FORMATTING
+═══════════════════════════════════════════════ */
+let slotStates={};
+let caseMode='none';
+let activePlaceholders=[];
+
+function parsePlaceholders(fmt){
+  const set=new Set();
+  const re=/\{(\d+)\}/g;let m;
+  while((m=re.exec(fmt))!==null)set.add(parseInt(m[1]));
+  return [...set].sort((a,b)=>a-b);
+}
+
+function buildSlots(placeholders){
+  const grid=$('slots-grid');
+  const existing=new Set([...grid.querySelectorAll('.slot-card')].map(c=>parseInt(c.dataset.slot)));
+  const newSet=new Set(placeholders);
+  existing.forEach(n=>{if(!newSet.has(n)){const el=grid.querySelector(`[data-slot="${n}"]`);if(el)el.remove();delete slotStates[n];}});
+  placeholders.forEach(n=>{
+    if(document.querySelector(`[data-slot="${n}"]`))return;
+    slotStates[n]={mode:'line',delimiter:''};
+    const div=document.createElement('div');
+    div.className='slot-card';div.dataset.slot=n;
+    div.innerHTML=`
+      <div class="slot-head">
+        <span class="slot-num">{${n}}</span>
+        <div class="slot-modes">
+          <button class="mode-btn active" data-slt="${n}" data-mode="line">Lines</button>
+          <button class="mode-btn" data-slt="${n}" data-mode="full">Full</button>
+          <button class="mode-btn" data-slt="${n}" data-mode="split">Split</button>
+        </div>
+      </div>
+      <textarea id="txt-${n}" rows="5" placeholder="Input {${n}}…"></textarea>
+      <div id="dr-${n}" style="display:none;margin-top:5px"><input type="text" id="delim-${n}" placeholder="Group delimiter…" style="height:28px"/></div>
+      <div class="hint mt-1" id="lc-${n}">0 lines</div>`;
+    grid.appendChild(div);
+    div.querySelectorAll('.mode-btn').forEach(b=>{
+      b.addEventListener('click',()=>{
+        div.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+        slotStates[n].mode=b.dataset.mode;
+        $(`dr-${n}`).style.display=b.dataset.mode==='split'?'block':'none';
+        runFormat();
+      });
+    });
+    $(`txt-${n}`).addEventListener('input',()=>{$(`lc-${n}`).textContent=nl($(`txt-${n}`).value).split('\n').length+' lines';runFormat();});
+    const di=$(`delim-${n}`);if(di)di.addEventListener('input',e=>{slotStates[n].delimiter=e.target.value;runFormat();});
+  });
+  [...grid.querySelectorAll('.slot-card')].sort((a,b)=>parseInt(a.dataset.slot)-parseInt(b.dataset.slot)).forEach(el=>grid.appendChild(el));
+  $('slots-empty').style.display=placeholders.length?'none':'block';
+  $('slot-count-badge').textContent=placeholders.length+' slot'+(placeholders.length!==1?'s':'');
+}
+
+function onFormatChange(){
+  const fmt=$('fmt-string').value;
+  activePlaceholders=parsePlaceholders(fmt);
+  buildSlots(activePlaceholders);
+  const hasSub=fmt.includes('{subformat}');
+  $('subformat-card').style.display=hasSub?'block':'none';
+  $('bysubformat-wrap').style.display=(hasSub&&fmt.includes('{AutoNum1}'))?'flex':'none';
+  $('an1-wrap').style.display=fmt.includes('{AutoNum1}')?'block':'none';
+  $('an2-wrap').style.display=fmt.includes('{AutoNum2}')?'block':'none';
+  runFormat();
+}
+$('fmt-string').addEventListener('input',onFormatChange);
+$('fmt-sub').addEventListener('input',runFormat);
+$('autonum1').addEventListener('input',runFormat);
+$('autonum2').addEventListener('input',runFormat);
+$('chk-bysubformat').addEventListener('change',runFormat);
+
+['none','upper','lower','proper'].forEach(c=>{
+  $(`case-${c}`).addEventListener('click',()=>{
+    document.querySelectorAll('#tab-format .mode-btn[id^="case-"]').forEach(b=>b.classList.remove('active'));
+    $(`case-${c}`).classList.add('active');caseMode=c;runFormat();
+  });
+});
+function applyCase(s){if(caseMode==='upper')return s.toUpperCase();if(caseMode==='lower')return s.toLowerCase();if(caseMode==='proper')return s.replace(/\b\w/g,c=>c.toUpperCase());return s;}
+
+function getGroup(n){
+  const el=$(`txt-${n}`);if(!el)return[''];
+  const t=nl(el.value);const st=slotStates[n]||{mode:'line',delimiter:''};
+  if(st.mode==='full')return[t];
+  if(st.mode==='split'&&st.delimiter)return t.split('\n'+st.delimiter+'\n');
+  return t.split('\n');
+}
+function hasVal(groups,i){return activePlaceholders.some(n=>groups[n]&&groups[n][i]!==undefined&&groups[n][i].trim()!=='');}
+function fillRow(template,groups,i){
+  let r=template;
+  activePlaceholders.forEach(n=>{const v=(groups[n]&&groups[n][i]!==undefined)?groups[n][i]:'';r=r.replace(new RegExp('\\{'+n+'\\}','g'),v);});
+  return r;
+}
+
+function runFormat(){
+  const rawFmt=$('fmt-string').value;
+  if(!rawFmt.trim()){$('fmt-result').value='';$('result-line-count').textContent='0 lines';return;}
+  const an1s=parseInt($('autonum1').value)||1;
+  const an2s=parseInt($('autonum2').value)||1;
+  const bySub=$('chk-bysubformat').checked;
+  const groups={};let maxLines=0;
+  activePlaceholders.forEach(n=>{groups[n]=getGroup(n);if(groups[n].length>maxLines)maxLines=groups[n].length;});
+  if(maxLines===0)maxLines=1;
+  let fmt=rawFmt.replace(/\{AutoNum1\}/g,'§A1§').replace(/\{AutoNum2\}/g,'§A2§');
+  const hasSub=rawFmt.includes('{subformat}');
+  fmt=fmt.replace(/\{subformat\}/g,'§SUB§');
+  const subRaw=($('fmt-sub').value||'').replace(/\{AutoNum1\}/g,'§A1§').replace(/\{AutoNum2\}/g,'§A2§');
+  let an1=an1s,an2=an2s;const lines=[];
+  if(!hasSub){
+    for(let i=0;i<maxLines;i++){
+      if(!hasVal(groups,i)){lines.push('');an1++;continue;}
+      let row=fillRow(fmt,groups,i).replace(/§A1§/g,an1).replace(/§A2§/g,an2);
+      lines.push(row);an1++;an2++;
+    }
+  } else {
+    const parts=fmt.split('§SUB§');
+    const before=parts[0]||'',after=parts[1]||'';
+    let grpLines=[];
+    const flush=()=>{
+      if(!grpLines.length)return;
+      lines.push(before.replace(/§A1§/g,an1).replace(/§A2§/g,an2));
+      grpLines.forEach(l=>lines.push(l));
+      lines.push(after.replace(/§A1§/g,an1).replace(/§A2§/g,an2));
+      if(bySub)an1++;an2=an2s;grpLines=[];
+    };
+    for(let i=0;i<maxLines;i++){
+      if(!hasVal(groups,i)){flush();continue;}
+      let row=fillRow(subRaw,groups,i).replace(/§A1§/g,an1).replace(/§A2§/g,an2);
+      grpLines.push(row);if(!bySub)an1++;an2++;
+    }
+    flush();
+  }
+  const result=applyCase(lines.join('\n'));
+  $('fmt-result').value=result;
+  $('result-line-count').textContent=result.split('\n').filter(l=>l.trim()).length+' lines';
+}
+
+$('btn-copy-result').addEventListener('click',()=>copy($('fmt-result').value,'Result copied!'));
+$('btn-copy-sel').addEventListener('click',()=>{const ta=$('fmt-result');copy(ta.value.substring(ta.selectionStart,ta.selectionEnd)||ta.value,'Copied!');});
+$('btn-clear-fmt').addEventListener('click',()=>{$('fmt-result').value='';activePlaceholders.forEach(n=>{const e=$(`txt-${n}`);if(e)e.value='';});});
+onFormatChange();
+
+/* ═══════════════════════════════════════════════
+   TAB 2 — TEXT SPLITTING
+═══════════════════════════════════════════════ */
+$('split-regex-mode').addEventListener('change',()=>{
+  const on=$('split-regex-mode').checked;
+  $('split-regex-row').style.display=on?'block':'none';
+  $('split-delim-row').style.display=on?'none':'block';
+});
+document.querySelectorAll('.regex-ex').forEach(ex=>{
+  ex.addEventListener('click',()=>{$('split-regex').value=ex.dataset.rx;doSplit();});
+});
+$('btn-do-split').addEventListener('click',doSplit);
+$('split-input').addEventListener('input',doSplit);
+$('split-delim').addEventListener('input',doSplit);
+$('split-regex').addEventListener('input',doSplit);
+$('btn-split-clear').addEventListener('click',()=>{$('split-input').value='';$('split-delim').value='';renderSplitTable([]);});
+
+function doSplit(){
+  const text=nl($('split-input').value);
+  const useRx=$('split-regex-mode').checked;
+  if(useRx){
+    const rxStr=$('split-regex').value.trim();
+    if(!rxStr){renderSplitTable([]);return;}
+    try{
+      const rx=new RegExp(rxStr,'g');
+      const matches=[...text.matchAll(rx)];
+      if(matches.length>0){
+        renderSplitTable(matches.map(m=>[m[0],String(m.index),m.length>1?JSON.stringify(m.slice(1)):'']),['Match','Index','Groups']);
+      } else {
+        const parts=text.split(new RegExp(rxStr)).filter(s=>s!=='').map(s=>[s]);
+        renderSplitTable(parts,['Part']);
+      }
+    }catch(e){renderSplitTable([]);}
+    return;
+  }
+  const delim=$('split-delim').value;
+  const rawLines=text.split('\n');
+  if(delim){
+    if(rawLines.length>1){renderSplitTable(rawLines.map(l=>l.split(delim)));}
+    else{renderSplitTable([text.split(delim)]);}
+  } else {
+    renderSplitTable(rawLines.filter(l=>l!=='').map(l=>[l]));
+  }
+}
+function renderSplitTable(rows,hdrs=null){
+  const thead=$('split-thead');const tbody=$('split-tbody');
+  thead.innerHTML='';tbody.innerHTML='';
+  if(!rows.length){$('split-count').textContent='0 rows';return;}
+  const maxCols=Math.max(...rows.map(r=>r.length));
+  const headers=hdrs||(Array.from({length:maxCols},(_,i)=>'Col '+(i+1)));
+  headers.forEach(h=>{const th=document.createElement('th');th.textContent=h;thead.appendChild(th);});
+  rows.forEach(row=>{
+    const tr=document.createElement('tr');
+    for(let c=0;c<Math.max(maxCols,row.length);c++){const td=document.createElement('td');td.textContent=row[c]!==undefined?row[c]:'';tr.appendChild(td);}
+    tbody.appendChild(tr);
+  });
+  $('split-count').textContent=rows.length+' rows';
+}
+$('btn-split-copy').addEventListener('click',()=>{
+  const hds=[...$('split-thead').querySelectorAll('th')].map(t=>t.textContent);
+  const rows=[...$('split-tbody').querySelectorAll('tr')];
+  let s=hds.join('\t')+'\n';
+  rows.forEach(tr=>{s+=[...tr.querySelectorAll('td')].map(td=>td.textContent).join('\t')+'\n';});
+  copy(s,'Table copied!');
+});
+
+/* ═══════════════════════════════════════════════
+   TAB 3 — TEXT REPLACING (dynamic rules)
+═══════════════════════════════════════════════ */
+let replaceRules=[];
+let ruleCounter=0;
+
+function updateRuleCountBadge(){
+  const active=replaceRules.filter(r=>r&&r.enabled).length;
+  $('rule-count-badge').textContent=replaceRules.filter(r=>r).length+' rules · '+active+' active';
+}
+
+function addRule(){
+  const idx=ruleCounter++;
+  replaceRules[idx]={enabled:false,useRegex:false,lineAsOld:false,lineAsNew:false,oldVal:'',newVal:''};
+  const div=document.createElement('div');
+  div.className='rule-card';div.id=`rcard-${idx}`;
+  div.innerHTML=`
+    <div class="flex-row" style="justify-content:space-between;flex-wrap:wrap;gap:5px">
+      <label class="toggle-check">
+        <input type="checkbox" id="re-${idx}"/>
+        <span style="font-weight:700;color:var(--accent)">Rule</span>
+      </label>
+      <div class="flex-row">
+        <label class="toggle-check"><input type="checkbox" id="rrx-${idx}"/><span>Regex</span></label>
+        <label class="toggle-check"><input type="checkbox" id="rlo-${idx}"/><span>\\n→Find</span></label>
+        <label class="toggle-check"><input type="checkbox" id="rln-${idx}"/><span>\\n→Repl</span></label>
+        <button class="btn-atf danger sm" id="rdel-${idx}"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </div>
+    <div class="rule-grid">
+      <div><div class="field-label">Find</div><input type="text" id="ro-${idx}" placeholder="Find text or pattern…"/></div>
+      <div class="rule-arrow"><i class="bi bi-arrow-right"></i></div>
+      <div><div class="field-label">Replace with</div><input type="text" id="rn-${idx}" placeholder="Replacement…"/></div>
+    </div>`;
+  $('replace-rules-list').appendChild(div);
+  const wire=()=>{
+    const r=replaceRules[idx];if(!r)return;
+    r.enabled=$(`re-${idx}`).checked;r.useRegex=$(`rrx-${idx}`).checked;
+    r.lineAsOld=$(`rlo-${idx}`).checked;r.lineAsNew=$(`rln-${idx}`).checked;
+    r.oldVal=$(`ro-${idx}`).value;r.newVal=$(`rn-${idx}`).value;
+    div.classList.toggle('on',r.enabled);updateRuleCountBadge();runReplace();
+  };
+  [$(`re-${idx}`),$(`rrx-${idx}`),$(`rlo-${idx}`),$(`rln-${idx}`)].forEach(el=>el.addEventListener('change',wire));
+  [$(`ro-${idx}`),$(`rn-${idx}`)].forEach(el=>el.addEventListener('input',wire));
+  $(`rdel-${idx}`).addEventListener('click',()=>{div.remove();replaceRules[idx]=null;updateRuleCountBadge();runReplace();});
+  updateRuleCountBadge();
+}
+$('btn-add-rule').addEventListener('click',addRule);
+addRule();addRule();addRule();
+
+$('replace-input').addEventListener('input',runReplace);
+function runReplace(){
+  let txt=$('replace-input').value;
+  replaceRules.forEach(r=>{
+    if(!r||!r.enabled)return;
+    const os=r.lineAsOld?'\n':r.oldVal;
+    const ns=r.lineAsNew?'\n':r.newVal;
+    if(!os)return;
+    if(r.useRegex){try{txt=txt.replace(new RegExp(os,'g'),ns);}catch(e){}}
+    else{txt=txt.split(os).join(ns);}
+  });
+  $('replace-result').value=txt;
+}
+$('btn-copy-replace').addEventListener('click',()=>copy($('replace-result').value,'Result copied!'));
+$('btn-clear-replace').addEventListener('click',()=>{$('replace-input').value='';$('replace-result').value='';});
+
+/* ═══════════════════════════════════════════════
+   TAB 4 — NUMBERING
+═══════════════════════════════════════════════ */
+function generateNumbers(){
+  const fmt=$('num-format').value;
+  const start=parseInt($('num-start').value)||0;
+  const end=parseInt($('num-end').value)||0;
+  const step=parseInt($('num-step').value)||1;
+  const pad=parseInt($('num-pad').value)||0;
+  const tbody=$('number-tbody');tbody.innerHTML='';
+  if(!fmt.includes('{0}')){$('num-count').textContent='0 rows';return;}
+  if(step===0)return;
+  let count=0;const cond=step>0?(i=>i<=end):(i=>i>=end);
+  for(let i=start;cond(i);i+=step){
+    const ns=pad>0?String(Math.abs(i)).padStart(pad,'0'):String(i);
+    const val=fmt.replace('{0}',(i<0&&pad>0?'-':'')+ns);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="color:var(--muted)">${count+1}</td><td>${val}</td>`;
+    tbody.appendChild(tr);count++;if(count>10000)break;
+  }
+  $('num-count').textContent=count+' rows';
+}
+$('btn-gen').addEventListener('click',generateNumbers);
+['num-format','num-start','num-end','num-step','num-pad'].forEach(id=>$(id).addEventListener('input',generateNumbers));
+$('btn-copy-num').addEventListener('click',()=>{
+  copy([...$('number-tbody').querySelectorAll('tr')].map(tr=>tr.querySelectorAll('td')[1].textContent).join('\n'),'Numbers copied!');
+});
+$('btn-clear-num').addEventListener('click',()=>{$('number-tbody').innerHTML='';$('num-count').textContent='0 rows';});
+generateNumbers();
+
+/* ═══════════════════════════════════════════════
+   TAB 5 — DEV TOOLS
+═══════════════════════════════════════════════ */
+
+/* BASE64 */
+$('btn-b64-enc').addEventListener('click',()=>{try{$('b64-enc-out').textContent=btoa(unescape(encodeURIComponent($('b64-enc-in').value)));}catch(e){$('b64-enc-out').textContent='Error: '+e.message;}});
+$('btn-b64-dec').addEventListener('click',()=>{try{$('b64-dec-out').textContent=decodeURIComponent(escape(atob($('b64-dec-in').value)));}catch(e){$('b64-dec-out').textContent='Error: invalid Base64';}});
+$('btn-copy-b64e').addEventListener('click',()=>copy($('b64-enc-out').textContent));
+$('btn-copy-b64d').addEventListener('click',()=>copy($('b64-dec-out').textContent));
+
+/* URL ENCODE */
+$('btn-url-comp').addEventListener('click',()=>{$('url-enc-out').textContent=encodeURIComponent($('url-enc-in').value);});
+$('btn-url-full').addEventListener('click',()=>{$('url-enc-out').textContent=encodeURI($('url-enc-in').value);});
+$('btn-url-dec').addEventListener('click',()=>{try{$('url-dec-out').textContent=decodeURIComponent($('url-dec-in').value);}catch(e){$('url-dec-out').textContent='Error: '+e.message;}});
+$('btn-copy-urle').addEventListener('click',()=>copy($('url-enc-out').textContent));
+$('btn-copy-urld').addEventListener('click',()=>copy($('url-dec-out').textContent));
+
+/* JSON */
+$('btn-json-fmt').addEventListener('click',()=>{
+  const out=$('json-out');
+  try{const ind=$('json-indent').value;const parsed=JSON.parse($('json-in').value);out.textContent=JSON.stringify(parsed,null,ind==='	'?'\t':parseInt(ind));out.style.color='var(--green)';}
+  catch(e){out.textContent='❌ Invalid JSON: '+e.message;out.style.color='var(--red)';}
+});
+$('btn-copy-json').addEventListener('click',()=>copy($('json-out').textContent));
+$('btn-json-min').addEventListener('click',()=>{try{$('json-min-out').textContent=JSON.stringify(JSON.parse($('json-min-in').value));}catch(e){$('json-min-out').textContent='❌ '+e.message;}});
+$('btn-copy-jsonm').addEventListener('click',()=>copy($('json-min-out').textContent));
+
+/* HASH */
+async function hashStr(algo,str){const buf=await crypto.subtle.digest(algo,new TextEncoder().encode(str));return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');}
+$('btn-hash').addEventListener('click',async()=>{
+  const txt=$('hash-in').value;const out=$('hash-results');out.innerHTML='<div class="hint">Computing…</div>';
+  const algos=[['SHA-1','SHA-1'],['SHA-256','SHA-256'],['SHA-384','SHA-384'],['SHA-512','SHA-512']];
+  const rows=await Promise.all(algos.map(async([label,algo])=>{
+    const h=await hashStr(algo,txt);
+    return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 10px">
+      <div class="field-label" style="color:var(--accent)">${label}</div>
+      <div style="font-size:11px;word-break:break-all;color:var(--cyan);cursor:pointer" title="Click to copy" onclick="navigator.clipboard.writeText(this.textContent).then(()=>toast('Hash copied!'))">${h}</div>
+    </div>`;
+  }));
+  out.innerHTML=rows.join('');
+});
+
+/* UUID / RANDOM */
+function uuidv4(){return([1e7]+-1e3+-4e3+-8e3+-1e11).replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));}
+function nanoid(size=21){const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';return Array.from(crypto.getRandomValues(new Uint8Array(size))).map(b=>a[b%64]).join('');}
+function hexId(bytes=16){return[...crypto.getRandomValues(new Uint8Array(bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');}
+function genIds(fn){const n=Math.min(parseInt($('uuid-count').value)||5,100);$('uuid-out').textContent=Array.from({length:n},fn).join('\n');}
+$('btn-uuid').addEventListener('click',()=>genIds(uuidv4));
+$('btn-nanoid').addEventListener('click',()=>genIds(nanoid));
+$('btn-hexid').addEventListener('click',()=>genIds(hexId));
+$('btn-copy-uuid').addEventListener('click',()=>copy($('uuid-out').textContent,'IDs copied!'));
+
+/* TIMESTAMP */
+function refreshTs(){
+  const now=new Date();
+  $('ts-now-out').textContent=`Unix (s)  : ${Math.floor(now.getTime()/1000)}\nUnix (ms) : ${now.getTime()}\nISO 8601  : ${now.toISOString()}\nLocal     : ${now.toLocaleString()}\nUTC       : ${now.toUTCString()}`;
+}
+refreshTs();
+$('btn-ts-refresh').addEventListener('click',refreshTs);
+$('btn-copy-ts').addEventListener('click',()=>copy(String(Math.floor(Date.now()/1000)),'Unix timestamp copied!'));
+$('btn-ts-to').addEventListener('click',()=>{
+  const v=$('ts-to-in').value.trim();const n=parseFloat(v);
+  if(isNaN(n)){$('ts-to-out').textContent='Invalid number';return;}
+  const ms=String(v).replace('.','').length>11?n:n*1000;
+  const d=new Date(ms);
+  $('ts-to-out').textContent=`Local : ${d.toLocaleString()}\nUTC   : ${d.toUTCString()}\nISO   : ${d.toISOString()}`;
+});
+$('btn-ts-from').addEventListener('click',()=>{
+  const v=$('ts-from-in').value;if(!v){$('ts-from-out').textContent='Pick a date/time first';return;}
+  const d=new Date(v);
+  $('ts-from-out').textContent=`Unix (s)  : ${Math.floor(d.getTime()/1000)}\nUnix (ms) : ${d.getTime()}\nISO 8601  : ${d.toISOString()}`;
+});
+
+/* CASE CONVERTER */
+const caseFns={
+  'UPPER CASE':s=>s.toUpperCase(),
+  'lower case':s=>s.toLowerCase(),
+  'Title Case':s=>s.replace(/\b\w/g,c=>c.toUpperCase()),
+  'Sentence case':s=>s.charAt(0).toUpperCase()+s.slice(1).toLowerCase(),
+  'camelCase':s=>s.replace(/[^a-zA-Z0-9]+(.)/g,(_,c)=>c.toUpperCase()).replace(/^./,c=>c.toLowerCase()),
+  'PascalCase':s=>s.replace(/[^a-zA-Z0-9]+(.)/g,(_,c)=>c.toUpperCase()).replace(/^./,c=>c.toUpperCase()),
+  'snake_case':s=>s.replace(/([A-Z])/g,m=>'_'+m).replace(/[\s\-]+/g,'_').replace(/^_/,'').toLowerCase(),
+  'kebab-case':s=>s.replace(/([A-Z])/g,m=>'-'+m).replace(/[\s_]+/g,'-').replace(/^-/,'').toLowerCase(),
+  'SCREAMING_SNAKE':s=>s.replace(/([A-Z])/g,m=>'_'+m).replace(/[\s\-]+/g,'_').replace(/^_/,'').toUpperCase(),
+  'dot.case':s=>s.replace(/([A-Z])/g,m=>'.'+m).replace(/[\s_\-]+/g,'.').replace(/^\./,'').toLowerCase(),
+};
+const caseOut=$('case-outputs');
+Object.keys(caseFns).forEach(label=>{
+  const div=document.createElement('div');
+  div.style.cssText='background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;cursor:pointer;transition:border-color .15s';
+  div.innerHTML=`<div class="field-label" style="color:var(--accent);margin-bottom:4px">${label}</div><div id="cso-${label.replace(/\W/g,'')}" style="font-size:11px;color:var(--cyan);word-break:break-all;min-height:14px"></div>`;
+  div.title='Click to copy';
+  div.addEventListener('mouseenter',()=>div.style.borderColor='var(--accent)');
+  div.addEventListener('mouseleave',()=>div.style.borderColor='var(--border)');
+  div.addEventListener('click',()=>copy(div.querySelector('div:last-child').textContent,'Copied!'));
+  caseOut.appendChild(div);
+});
+$('case-in').addEventListener('input',()=>{
+  const v=$('case-in').value;
+  Object.entries(caseFns).forEach(([label,fn])=>{const el=document.getElementById('cso-'+label.replace(/\W/g,''));if(el)el.textContent=fn(v);});
+});
+
+/* REGEX TESTER */
+let rxMatches=[];
+function runRegex(){
+  const pat=$('rx-pattern').value;const flags=$('rx-flags').value||'g';const str=$('rx-test').value;
+  const out=$('rx-result');
+  if(!pat||!str){out.textContent='Enter a pattern and test string.';$('rx-count').textContent='0 matches';rxMatches=[];return;}
+  try{
+    const safeFlags=flags.includes('g')?flags:flags+'g';
+    rxMatches=[...str.matchAll(new RegExp(pat,safeFlags))];
+    if(rxMatches.length===0){out.textContent='No matches found.';out.style.color='var(--red)';}
+    else{out.style.color='var(--green)';out.textContent=rxMatches.map((m,i)=>`[${i+1}] "${m[0]}"  @${m.index}${m.length>1?'  groups:'+JSON.stringify(m.slice(1)):''}`).join('\n');}
+    $('rx-count').textContent=rxMatches.length+' match'+(rxMatches.length!==1?'es':'');
+  }catch(e){out.textContent='❌ '+e.message;out.style.color='var(--red)';$('rx-count').textContent='error';rxMatches=[];}
+}
+$('rx-pattern').addEventListener('input',runRegex);$('rx-flags').addEventListener('input',runRegex);$('rx-test').addEventListener('input',runRegex);
+$('btn-copy-rx-matches').addEventListener('click',()=>copy(rxMatches.map(m=>m[0]).join('\n'),'Matches copied!'));
+
+/* HTML ENTITY */
+const htmlEncode=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const htmlDecode=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value;};
+$('btn-html-enc').addEventListener('click',()=>{$('html-enc-out').textContent=htmlEncode($('html-enc-in').value);});
+$('btn-html-dec').addEventListener('click',()=>{$('html-dec-out').textContent=htmlDecode($('html-dec-in').value);});
+$('btn-copy-htmle').addEventListener('click',()=>copy($('html-enc-out').textContent));
+$('btn-copy-htmld').addEventListener('click',()=>copy($('html-dec-out').textContent));
+
+/* DIFF CHECKER */
+$('btn-diff').addEventListener('click',()=>{
+  const a=nl($('diff-a').value).split('\n');
+  const b=nl($('diff-b').value).split('\n');
+  const out=$('diff-out');out.innerHTML='';
+  const maxLen=Math.max(a.length,b.length);
+  let added=0,removed=0,same=0;
+  for(let i=0;i<maxLen;i++){
+    const la=a[i],lb=b[i];
+    if(la===undefined){const d=mk('+',lb,'rgba(46,204,128,.15)','var(--green)');out.appendChild(d);added++;}
+    else if(lb===undefined){const d=mk('-',la,'rgba(255,87,87,.15)','var(--red)');out.appendChild(d);removed++;}
+    else if(la===lb){const d=mk(' ',la,'','var(--muted)');out.appendChild(d);same++;}
+    else{out.appendChild(mk('-',la,'rgba(255,87,87,.15)','var(--red)'));out.appendChild(mk('+',lb,'rgba(46,204,128,.15)','var(--green)'));removed++;added++;}
+  }
+  if(!out.innerHTML)out.textContent='Files are identical.';
+  const sum=document.createElement('div');
+  sum.style.cssText='margin-top:8px;font-size:10px;color:var(--muted);border-top:1px solid var(--border);padding-top:6px';
+  sum.textContent=`+${added} added  −${removed} removed  =${same} unchanged`;
+  out.appendChild(sum);
+});
+function mk(prefix,text,bg,color){const d=document.createElement('div');d.style.cssText=`padding:1px 6px;border-radius:3px;margin:1px 0;white-space:pre-wrap;word-break:break-all;background:${bg};color:${color}`;d.textContent=prefix+' '+text;return d;}
+</script>
+</body>
+</html>
